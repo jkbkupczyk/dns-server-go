@@ -2,21 +2,28 @@ package main
 
 import (
 	"fmt"
+	"log/slog"
 	"net"
+
+	"github.com/codecrafters-io/dns-server-starter-go/dns"
 )
 
 func main() {
-	fmt.Println("Logs from your program will appear here!")
+	logger := slog.Default()
 
-	udpAddr, err := net.ResolveUDPAddr("udp", "127.0.0.1:2053")
+	addr := "127.0.0.1"
+	port := 2053
+	adress := fmt.Sprintf("%s:%d", addr, port)
+
+	udpAddr, err := net.ResolveUDPAddr("udp", adress)
 	if err != nil {
-		fmt.Println("Failed to resolve UDP address:", err)
+		logger.Error("Failed to resolve UDP address", slog.String("error", err.Error()))
 		return
 	}
 
 	udpConn, err := net.ListenUDP("udp", udpAddr)
 	if err != nil {
-		fmt.Println("Failed to bind to address:", err)
+		logger.Error("Failed to bind to address", slog.String("error", err.Error()))
 		return
 	}
 	defer udpConn.Close()
@@ -26,19 +33,29 @@ func main() {
 	for {
 		size, source, err := udpConn.ReadFromUDP(buf)
 		if err != nil {
-			fmt.Println("Error receiving data:", err)
+			logger.Error("Error receiving data", slog.String("error", err.Error()))
 			break
 		}
 
 		receivedData := string(buf[:size])
-		fmt.Printf("Received %d bytes from %s: %s\n", size, source, receivedData)
 
-		// Create an empty response
-		response := []byte{}
+		logger.Info("Received data",
+			slog.Int("size", size),
+			slog.String("source", source.String()),
+			slog.String("data", receivedData),
+		)
 
-		_, err = udpConn.WriteToUDP(response, source)
-		if err != nil {
-			fmt.Println("Failed to send response:", err)
+		response := &dns.Message{
+			Hdr: dns.Header{
+				Id: 1234,
+				Qr: 1,
+			},
 		}
+
+		n, err := dns.Write(udpConn, response)
+		if err != nil {
+			logger.Error("Failed to send response", slog.String("error", err.Error()))
+		}
+		logger.Info("Request handled successfully", slog.Int64("size", n))
 	}
 }
