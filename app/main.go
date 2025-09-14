@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"log/slog"
 	"net"
@@ -52,10 +53,15 @@ func main() {
 			},
 		}
 
-		n, err := dns.Write(udpConn, response)
+		buff := new(bytes.Buffer)
+		if _, err := dns.Write(buff, response); err != nil {
+			logger.Error("Failed to write response to byte arr", slog.String("error", err.Error()))
+		}
+
+		n, err := udpConn.WriteToUDP(buff.Bytes(), source)
 		if err != nil {
 			logger.Error("Failed to send response", slog.String("error", err.Error()))
 		}
-		logger.Info("Request handled successfully", slog.Int64("size", n))
+		logger.Info("Request handled successfully", slog.Int("size", n))
 	}
 }
