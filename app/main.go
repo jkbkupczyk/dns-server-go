@@ -48,8 +48,16 @@ func main() {
 
 		response := &dns.Message{
 			Hdr: dns.Header{
-				Id: 1234,
-				Qr: 1,
+				Id:      1234,
+				Qr:      1,
+				QdCount: 1,
+			},
+			Qsts: []dns.Question{
+				{
+					Label: "codecrafters.io",
+					Type:  dns.A,
+					Class: dns.IN,
+				},
 			},
 		}
 

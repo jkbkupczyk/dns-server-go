@@ -166,3 +166,93 @@ func TestWriteHeaders(t *testing.T) {
 		})
 	}
 }
+
+func TestWriteQuestions(t *testing.T) {
+	testCases := []struct {
+		desc      string
+		questions []Question
+		wantBytes []byte
+	}{
+		{
+			desc:      "no questions - only header",
+			questions: []Question{},
+			wantBytes: []byte{0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+		},
+		{
+			desc: "1 question",
+			questions: []Question{
+				{
+					Label: "google.com",
+					Type:  A,
+					Class: IN,
+				},
+			},
+			wantBytes: []byte{
+				// header 1 - id, 1 - qdcount
+				0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
+				// label
+				0x06, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x03, 0x63, 0x6f, 0x6d, 0x00,
+				// type = 1, class = 1
+				0, 1, 0, 1,
+			},
+		},
+		{
+			desc: "2 questions",
+			questions: []Question{
+				{
+					Label: "github.com",
+					Type:  A,
+					Class: IN,
+				},
+				{
+					Label: "codecrafters.io",
+					Type:  A,
+					Class: IN,
+				},
+			},
+			wantBytes: []byte{
+				// header 1 - id, 2 - qdcount
+				0, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0,
+
+				// label 1 (github)
+				0x06, 'g', 'i', 't', 'h', 'u', 'b', 0x03, 'c', 'o', 'm', 0x00,
+				// type = 1, class = 1
+				0, 1, 0, 1,
+
+				// label 2 (codecrafters)
+				0x0c, 'c', 'o', 'd', 'e', 'c', 'r', 'a', 'f', 't', 'e', 'r', 's', 0x02, 'i', 'o', 0x00,
+				// type = 1, class = 1
+				0, 1, 0, 1,
+			},
+		},
+	}
+	for _, tC := range testCases {
+		t.Run(tC.desc, func(t *testing.T) {
+			w := new(bytes.Buffer)
+			msg := &Message{
+				Hdr: Header{
+					Id:      1,
+					QdCount: uint16(len(tC.questions)),
+				},
+				Qsts: tC.questions,
+			}
+
+			_, err := Write(w, msg)
+
+			buff := w.Bytes()
+			if err != nil {
+				t.Fatalf("wanted no error, got: %s", err)
+			}
+			gotLen := len(buff)
+			wantLen := len(tC.wantBytes)
+			if gotLen != wantLen {
+				t.Fatalf("invalid number of bytes, expected: %d, got: %d", wantLen, gotLen)
+			}
+			for i, v := range tC.wantBytes {
+				if buff[i] != v {
+					t.Errorf("buff value differs at index = %d: value wanted %d, got %d", i, v, buff[i])
+				}
+			}
+		})
+	}
+}
