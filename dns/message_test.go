@@ -191,7 +191,26 @@ func TestWriteQuestions(t *testing.T) {
 				// header 1 - id, 1 - qdcount
 				0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
 				// label
-				0x06, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x03, 0x63, 0x6f, 0x6d, 0x00,
+				0x06, 'g', 'o', 'o', 'g', 'l', 'e', 0x03, 'c', 'o', 'm', 0x00,
+				// type = 1, class = 1
+				0, 1, 0, 1,
+			},
+		},
+		{
+			desc: "complex question",
+			questions: []Question{
+				{
+					Label: "www.example.long.domain.name.com",
+					Type:  A,
+					Class: IN,
+				},
+			},
+			wantBytes: []byte{
+				// header 1 - id, 1 - qdcount
+				0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
+				// label
+				0x03, 'w', 'w', 'w', 0x07, 'e', 'x', 'a', 'm', 'p', 'l', 'e', 0x04, 'l', 'o', 'n', 'g',
+				0x06, 'd', 'o', 'm', 'a', 'i', 'n', 0x04, 'n', 'a', 'm', 'e', 0x03, 'c', 'o', 'm', 0x00,
 				// type = 1, class = 1
 				0, 1, 0, 1,
 			},
@@ -243,11 +262,13 @@ func TestWriteQuestions(t *testing.T) {
 			if err != nil {
 				t.Fatalf("wanted no error, got: %s", err)
 			}
+
 			gotLen := len(buff)
 			wantLen := len(tC.wantBytes)
 			if gotLen != wantLen {
 				t.Fatalf("invalid number of bytes, expected: %d, got: %d", wantLen, gotLen)
 			}
+
 			for i, v := range tC.wantBytes {
 				if buff[i] != v {
 					t.Errorf("buff value differs at index = %d: value wanted %d, got %d", i, v, buff[i])
